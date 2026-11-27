@@ -32,6 +32,7 @@
   button.btn:hover{background:var(--red-dark);}
   button.btn.outline{background:#fff;color:var(--red);border:2px solid var(--red);}
   button.btn.outline:hover{background:var(--red-light);}
+  button.btn svg{width:18px;height:18px;vertical-align:middle;margin-left:6px;}
   .msg{padding:10px 14px;border-radius:8px;margin-top:12px;font-size:14px;display:none;}
   .msg.ok{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;display:block;}
   .msg.err{background:#ffebee;color:#c62828;border:1px solid #ef9a9a;display:block;}
@@ -92,7 +93,7 @@
   .logout-bar button{background:var(--red);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:bold;}
   .logout-bar button:hover{background:var(--red-dark);}
   .pdf-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
-  .pdf-actions button{flex:1;min-width:140px;}
+  .pdf-actions button{flex:1;min-width:140px;display:flex;align-items:center;justify-content:center;gap:6px;}
 
   .day-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;align-items:center;justify-content:center;padding:20px;overflow-y:auto;}
   .day-modal-overlay.show{display:flex;}
@@ -121,6 +122,34 @@
   .calendar-controls .month-title{
     font-size:18px;font-weight:bold;color:var(--red);
     text-align:center;flex:1;
+  }
+
+  /* نافذة لقطة الشاشة العائمة */
+  #screenshotOverlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+    z-index:99999;align-items:center;justify-content:center;padding:20px;overflow-y:auto;
+  }
+  #screenshotOverlay.show{display:flex;}
+  .screenshot-box{
+    background:#fff;border-radius:12px;max-width:800px;width:100%;
+    max-height:95vh;overflow-y:auto;position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .screenshot-close{
+    position:sticky;top:0;background:var(--red);color:#fff;
+    padding:12px 18px;display:flex;justify-content:space-between;
+    align-items:center;font-weight:bold;font-size:15px;
+    border-radius:12px 12px 0 0;z-index:2;
+  }
+  .screenshot-close button{
+    background:none;border:none;color:#fff;font-size:24px;
+    cursor:pointer;line-height:1;padding:0 6px;
+  }
+  .screenshot-body{padding:16px;}
+  .screenshot-hint{
+    background:#ffebee;border:1px solid #c62828;border-radius:8px;
+    padding:10px;font-size:12px;text-align:center;color:#c62828;
+    font-weight:bold;margin-bottom:12px;
   }
 
   #loadingOverlay{
@@ -167,6 +196,7 @@
     .logout-bar{padding:10px 14px;font-size:13px;flex-direction:column;gap:8px;}
     .calendar-controls button{padding:6px 10px;font-size:12px;}
     .calendar-controls .month-title{font-size:15px;}
+    .pdf-actions button{font-size:13px;padding:10px 14px;}
   }
   @media print {
     body{ background:#fff; }
@@ -194,7 +224,7 @@
 
 <div id="loginScreen">
   <div class="login-box">
-    <h2>🌴 قاعة النخيل للمناسبات</h2>
+    <h2>قاعة النخيل للمناسبات</h2>
     <p>الرجاء إدخال بيانات الدخول</p>
     <input type="text" id="loginName" placeholder="اسمك الكامل" autocomplete="off">
     <div class="pass-row">
@@ -225,7 +255,7 @@
 <div id="mainApp" style="display:none;">
   <header>
     <div>
-      <h1>🌴 قاعة النخيل للمناسبات</h1>
+      <h1>قاعة النخيل للمناسبات</h1>
       <div class="sub">نظام إدارة الحجوزات الإلكتروني</div>
     </div>
   </header>
@@ -288,13 +318,22 @@
   <section id="page-preview" class="page">
     <div class="card">
       <h2>إرسال PDF</h2>
-      <div class="info-box">اختر الحجز، ثم اختر: طباعة/PDF أو حفظ كصورة أو إرسال على واتساب.</div>
+      <div class="info-box">اختر الحجز، ثم اختر: طباعة/PDF أو لقطة شاشة أو إرسال على واتساب.</div>
       <label>اختر الحجز</label>
       <select id="pdfSelect"><option value="">— اختر حجزاً —</option></select>
       <div class="pdf-actions">
-        <button class="btn" id="sendPdfBtn">🖨️ طباعة / حفظ PDF</button>
-        <button class="btn outline" id="saveImageBtn">🖼️ حفظ كصورة</button>
-        <button class="btn" id="sendWhatsappBtn" style="background:#25D366;">📱 إرسال على واتساب</button>
+        <button class="btn" id="sendPdfBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          طباعة / حفظ PDF
+        </button>
+        <button class="btn outline" id="screenshotBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          لقطة شاشة
+        </button>
+        <button class="btn" id="sendWhatsappBtn" style="background:#25D366;">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"></path></svg>
+          إرسال على واتساب
+        </button>
       </div>
     </div>
     <div class="card" id="contractCard" style="display:none;">
@@ -415,6 +454,22 @@
       <button class="btn" id="modalEditBtn" style="display:none;">تعديل</button>
       <button class="btn outline" id="modalSaveBtn" style="display:none;">حفظ التعديلات</button>
       <button class="btn outline" id="modalCancelBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة لقطة الشاشة -->
+<div id="screenshotOverlay">
+  <div class="screenshot-box">
+    <div class="screenshot-close">
+      <span>لقطة شاشة للحجز</span>
+      <button id="screenshotCloseBtn">&times;</button>
+    </div>
+    <div class="screenshot-body">
+      <div class="screenshot-hint">
+        خذ لقطة شاشة من هاتفك الآن: أزرار الطاقة + خفض الصوت
+      </div>
+      <div id="screenshotContent"></div>
     </div>
   </div>
 </div>
@@ -999,7 +1054,7 @@ function openDayModal(dateStr, bookings){
     card.className = 'hall-card';
     card.innerHTML = `
       <div>
-        <div class="hall-name">🏛️ ${b.hall}</div>
+        <div class="hall-name">${b.hall}</div>
         <div class="hall-info">${b.name} — ${b.type}</div>
       </div>
       <div class="arrow">›</div>
@@ -1103,7 +1158,7 @@ document.getElementById('sendPdfBtn').addEventListener('click', ()=>{
           .btn-print{display:block;width:100%;padding:12px;background:#c62828;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:bold;margin:10px 0;}
           @media print{ .btn-print{display:none;} @page{size:A4;margin:8mm;} }
         </style></head><body>
-          <button class="btn-print" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+          <button class="btn-print" onclick="window.print()">طباعة / حفظ PDF</button>
           ${printContent}
         </body></html>
       `);
@@ -1116,133 +1171,45 @@ document.getElementById('sendPdfBtn').addEventListener('click', ()=>{
   }
 });
 
-document.getElementById('saveImageBtn').addEventListener('click', async ()=>{
+/* زر لقطة الشاشة */
+document.getElementById('screenshotBtn').addEventListener('click', ()=>{
   const docId = document.getElementById('pdfSelect').value;
   if(!docId){ alert('اختر حجزاً أولاً'); return; }
   const b = allBookings.find(x=>x._docId === docId);
   if(!b){ alert('الحجز غير موجود'); return; }
   fillContract(b);
 
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const content = document.getElementById('screenshotContent');
+  content.innerHTML = document.getElementById('printArea').outerHTML;
 
-  if(isMobile){
-    // على الهاتف: نفتح نافذة جديدة فيها العقد + زر الطباعة/الحفظ
-    const printContent = document.getElementById('printArea').outerHTML;
-    const newWin = window.open('', '_blank');
-    if(newWin){
-      newWin.document.write(`
-        <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>عقد حجز - ${b.id}</title>
-        <style>
-          body{font-family:Tahoma,sans-serif;padding:10px;color:#000;background:#fff;}
-          .print-area{max-width:800px;margin:0 auto;}
-          h2{text-align:center;color:#c62828;font-size:16px;margin-bottom:2px;}
-          .center{text-align:center;font-size:11px;color:#333;margin-bottom:10px;}
-          h3{color:#8e0000;font-size:12px;margin:8px 0 3px;}
-          .contract-row{display:flex;justify-content:space-between;border-bottom:1px solid #bbb;padding:4px 0;font-size:11px;}
-          .contract-row span:first-child{color:#555;}
-          .contract-row span:last-child{font-weight:600;}
-          .terms{font-size:10px;line-height:1.5;margin-top:6px;}
-          .terms li{margin-right:14px;}
-          .sign{display:flex;justify-content:space-between;margin-top:14px;font-size:11px;}
-          .sign div{text-align:center;}
-          .btn-print{display:block;width:100%;padding:12px;background:#c62828;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:bold;margin:10px 0;cursor:pointer;}
-          .btn-print:hover{background:#8e0000;}
-          .hint{background:#ffebee;border:1px solid #c62828;padding:10px;border-radius:8px;font-size:12px;margin-bottom:10px;text-align:center;color:#c62828;font-weight:bold;}
-          @media print{ .btn-print,.hint{display:none;} @page{size:A4;margin:8mm;} }
-        </style></head><body>
-          <div class="hint">📱 للحفظ كصورة: اضغط "حفظ / طباعة" ثم اختر "حفظ كـ PDF" أو "حفظ صورة" من قائمة المشاركة</div>
-          <button class="btn-print" onclick="window.print()">🖼️ حفظ / طباعة</button>
-          ${printContent}
-        </body></html>
-      `);
-      newWin.document.close();
-    }else{
-      alert('المتصفح منع فتح نافذة جديدة. اسمح بالنوافذ المنبثقة.');
-    }
-    return;
-  }
+  document.getElementById('screenshotOverlay').classList.add('show');
 
-  // على الكمبيوتر: html2canvas
-  showLoading('جارٍ تجهيز الصورة...');
-  const btn = document.getElementById('saveImageBtn');
-  btn.disabled = true;
-
-  try{
-    const wrapper = buildContractClone();
-    document.body.appendChild(wrapper);
-
-    const canvas = await html2canvas(wrapper, {
-      scale: 2, backgroundColor:'#ffffff', useCORS:true,
-      width:794, height:1123, windowWidth:794, windowHeight:1123
-    });
-
-    document.body.removeChild(wrapper);
-
-    const link = document.createElement('a');
-    link.download = `عقد-${b.id}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-
-    sendTelegram(`🖼️ <b>حفظ كصورة</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}\nالكلي: ${fmtMoney(b.total)} — الواصل: ${fmtMoney(b.paid)} — المتبقي: ${fmtMoney(b.remain)}`);
-  }catch(e){
-    console.error(e);
-    alert('فشل حفظ الصورة. جرّب من متصفح آخر.');
-  }finally{
-    btn.disabled = false;
-    setTimeout(hideLoading, 500);
-  }
+  sendTelegram(`📸 <b>لقطة شاشة</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}`);
 });
 
-document.getElementById('sendWhatsappBtn').addEventListener('click', async ()=>{
+document.getElementById('screenshotCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('screenshotOverlay').classList.remove('show');
+});
+
+/* زر واتساب */
+document.getElementById('sendWhatsappBtn').addEventListener('click', ()=>{
   const docId = document.getElementById('pdfSelect').value;
   if(!docId){ alert('اختر حجزاً أولاً'); return; }
   const b = allBookings.find(x=>x._docId === docId);
   if(!b){ alert('الحجز غير موجود'); return; }
   if(!b.phone){ alert('رقم الهاتف غير موجود في هذا الحجز.'); return; }
 
-  fillContract(b);
-  showLoading('جارٍ تجهيز الصورة وفتح واتساب...');
-  const btn = document.getElementById('sendWhatsappBtn');
-  btn.disabled = true;
+  let phone = b.phone.replace(/\D/g, '');
+  if(phone.startsWith('00')) phone = phone.slice(2);
+  if(phone.startsWith('0')) phone = '964' + phone.slice(1);
+  if(!phone.startsWith('964')) phone = '964' + phone;
 
-  try{
-    const wrapper = buildContractClone();
-    document.body.appendChild(wrapper);
+  const msg = `عقد حجز قاعة النخيل\nرقم الحجز: ${b.id}\nالزبون: ${b.name}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}\nالكلي: ${fmtMoney(b.total)}\nالواصل: ${fmtMoney(b.paid)}\nالمتبقي: ${fmtMoney(b.remain)}`;
 
-    const canvas = await html2canvas(wrapper, {
-      scale: 2, backgroundColor:'#ffffff', useCORS:true,
-      width:794, height:1123, windowWidth:794, windowHeight:1123
-    });
+  const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+  window.open(waUrl, '_blank');
 
-    document.body.removeChild(wrapper);
-
-    const link = document.createElement('a');
-    link.download = `عقد-${b.id}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-
-    sendTelegram(`📱 <b>إرسال على واتساب</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}\nالكلي: ${fmtMoney(b.total)} — الواصل: ${fmtMoney(b.paid)} — المتبقي: ${fmtMoney(b.remain)}`);
-
-    let phone = b.phone.replace(/\D/g, '');
-    if(phone.startsWith('00')) phone = phone.slice(2);
-    if(phone.startsWith('0')) phone = '964' + phone.slice(1);
-    if(!phone.startsWith('964')) phone = '964' + phone;
-
-    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent('عقد حجز قاعة النخيل - رقم الحجز: ' + b.id)}`;
-    window.open(waUrl, '_blank');
-
-    setTimeout(()=>{
-      alert('✅ تم تحميل صورة العقد على جهازك.\n\n📱 داخل واتساب:\n1. اضغط على أيقونة الإرفاق 📎\n2. اختر "المعرض" أو "الملفات"\n3. اختر صورة العقد (آخر صورة في المعرض)\n4. اضغط إرسال');
-    }, 500);
-  }catch(e){
-    console.error(e);
-    alert('فشل تجهيز الصورة. جرّب من متصفح آخر.');
-  }finally{
-    btn.disabled = false;
-    setTimeout(hideLoading, 500);
-  }
+  sendTelegram(`📱 <b>فتح واتساب</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}`);
 });
 
 document.getElementById('changePassBtn').addEventListener('click', async ()=>{
