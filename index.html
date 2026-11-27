@@ -41,9 +41,11 @@
   th{background:var(--red);color:#fff;font-weight:600;}
   tr:nth-child(even) td{background:#fafafa;}
   .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;}
-  .calendar .day{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;min-height:70px;position:relative;}
+  .calendar .day{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;min-height:70px;position:relative;transition:.15s;}
   .calendar .day .num{font-weight:bold;color:var(--red);font-size:15px;}
   .calendar .day.booked{background:var(--red-light);border-color:var(--red);}
+  .calendar .day.booked:hover{background:var(--red);color:#fff;}
+  .calendar .day.booked:hover .num,.calendar .day.booked:hover .tag{color:#fff;}
   .calendar .day .tag{display:block;font-size:10px;color:var(--red-dark);margin-top:3px;}
   .calendar .head{background:var(--red-dark);color:#fff;font-weight:bold;padding:8px 4px;border-radius:6px;text-align:center;font-size:13px;}
   .print-area{background:#fff;padding:24px;border:1px solid var(--border);border-radius:8px;}
@@ -91,6 +93,63 @@
   .logout-bar button:hover{background:var(--red-dark);}
   .pdf-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
   .pdf-actions button{flex:1;min-width:140px;}
+
+  .day-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;align-items:center;justify-content:center;padding:20px;overflow-y:auto;}
+  .day-modal-overlay.show{display:flex;}
+  .day-modal-box{background:#fff;border-radius:12px;max-width:480px;width:100%;border-top:6px solid var(--red);box-shadow:0 10px 40px rgba(0,0,0,.3);max-height:85vh;overflow-y:auto;}
+  .day-modal-head{background:var(--red);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px;}
+  .day-modal-head button{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;}
+  .day-modal-body{padding:16px;}
+  .hall-card{background:var(--red-light);border:2px solid var(--red);border-radius:10px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:.2s;display:flex;justify-content:space-between;align-items:center;}
+  .hall-card:hover{background:var(--red);color:#fff;}
+  .hall-card:hover .hall-name,.hall-card:hover .hall-info,.hall-card:hover .arrow{color:#fff;}
+  .hall-name{font-weight:bold;color:var(--red);font-size:15px;}
+  .hall-info{font-size:12px;color:#555;}
+  .hall-card .arrow{font-size:20px;color:var(--red);}
+
+  .calendar-controls{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:12px;gap:10px;
+  }
+  .calendar-controls button{
+    background:var(--red);color:#fff;border:none;
+    padding:8px 16px;border-radius:8px;cursor:pointer;
+    font-size:14px;font-weight:bold;transition:.2s;
+    flex-shrink:0;
+  }
+  .calendar-controls button:hover{background:var(--red-dark);}
+  .calendar-controls .month-title{
+    font-size:18px;font-weight:bold;color:var(--red);
+    text-align:center;flex:1;
+  }
+
+  #loadingOverlay{
+    position:fixed;inset:0;
+    background:rgba(255,255,255,.65);
+    backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);
+    z-index:999999;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    transition:opacity .4s ease;
+  }
+  #loadingOverlay.show{display:flex;opacity:1;}
+  .spinner-box{
+    background:#fff;border-radius:16px;padding:24px 32px;
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    box-shadow:0 15px 50px rgba(198,40,40,.25);
+    border:2px solid var(--red-light);min-width:180px;
+  }
+  .spinner{
+    width:44px;height:44px;border:4px solid var(--red-light);
+    border-top-color:var(--red);border-radius:50%;
+    animation:spin .9s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .spinner-text{color:var(--red);font-weight:bold;font-size:14px;text-align:center;}
+
   @media(max-width:768px){
     main{padding:14px;}
     header{padding:14px 16px;}
@@ -106,6 +165,8 @@
     .calendar .head{font-size:11px;padding:6px 2px;}
     .modal-body{padding:14px;}
     .logout-bar{padding:10px 14px;font-size:13px;flex-direction:column;gap:8px;}
+    .calendar-controls button{padding:6px 10px;font-size:12px;}
+    .calendar-controls .month-title{font-size:15px;}
   }
   @media print {
     body{ background:#fff; }
@@ -154,6 +215,13 @@
 
 <div id="sendAlert"></div>
 
+<div id="loadingOverlay">
+  <div class="spinner-box">
+    <div class="spinner"></div>
+    <div class="spinner-text" id="loadingText">جارٍ التحميل...</div>
+  </div>
+</div>
+
 <div id="mainApp" style="display:none;">
   <header>
     <div>
@@ -178,8 +246,8 @@
         <div><label>اسم الزبون</label><input id="b_name" placeholder="الاسم الكامل"></div>
         <div><label>رقم الهاتف</label><input id="b_phone" placeholder="07XXXXXXXXX" inputmode="tel"></div>
       </div>
-      <div class="row">        <div><label>اسم العريس</label><input id="b_groom" placeholder="اسم العريس"></div>
-
+      <div class="row">
+        <div><label>اسم العريس</label><input id="b_groom" placeholder="اسم العريس"></div>
         <div><label>اسم العروس</label><input id="b_bride" placeholder="اسم العروس"></div>
       </div>
       <div class="row">
@@ -188,7 +256,7 @@
       </div>
       <div class="row">
         <div><label>نوع المناسبة</label>
-          <select id="b_type"><option>زفاف</option><option>خطوبة</option><option>عيد ميلاد</option><option>حنة</option><option>مناسبة أخرى</option></select>
+          <select id="b_type"><option>زفاف</option><option>خطوبة</option><option>عيدميلاد</option><option>حنة</option><option>مناسبة أخرى</option></select>
         </div>
         <div><label>خدمة التصوير</label>
           <select id="b_photo"><option value="بدون تصوير">بدون تصوير</option><option value="مع تصوير">مع تصوير</option></select>
@@ -201,7 +269,7 @@
         </div>
       </div>
       <div class="row">
-        <div><label>المبلغ الكلي (د.ع)</label><input type="number" id="b_total" placeholder="0" inputmode="numeric"></div>
+        <div><label>المبلغ الكلي (د.ع) *</label><input type="number" id="b_total" placeholder="0" inputmode="numeric"></div>
         <div><label>المبلغ الواصل (د.ع)</label><input type="number" id="b_paid" placeholder="0" inputmode="numeric"></div>
       </div>
       <div class="row">
@@ -209,7 +277,10 @@
       </div>
       <label>ملاحظات</label>
       <textarea id="b_notes" rows="3" placeholder="ملاحظات إضافية..."></textarea>
-      <button class="btn" id="saveBooking">حفظ الحجز</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" id="saveBooking">حفظ الحجز</button>
+        <button class="btn outline" id="clearFormBtn">مسح النموذج</button>
+      </div>
       <div id="bookingMsg" class="msg"></div>
     </div>
   </section>
@@ -217,12 +288,13 @@
   <section id="page-preview" class="page">
     <div class="card">
       <h2>إرسال PDF</h2>
-      <div class="info-box">اختر الحجز، ثم اختر: طباعة/PDF أو حفظ كصورة.</div>
+      <div class="info-box">اختر الحجز، ثم اختر: طباعة/PDF أو حفظ كصورة أو إرسال على واتساب.</div>
       <label>اختر الحجز</label>
       <select id="pdfSelect"><option value="">— اختر حجزاً —</option></select>
       <div class="pdf-actions">
         <button class="btn" id="sendPdfBtn">🖨️ طباعة / حفظ PDF</button>
         <button class="btn outline" id="saveImageBtn">🖼️ حفظ كصورة</button>
+        <button class="btn" id="sendWhatsappBtn" style="background:#25D366;">📱 إرسال على واتساب</button>
       </div>
     </div>
     <div class="card" id="contractCard" style="display:none;">
@@ -263,7 +335,15 @@
   </section>
 
   <section id="page-calendar" class="page">
-    <div class="card"><h2>تقويم الحجوزات</h2><div class="calendar" id="calendarGrid"></div></div>
+    <div class="card">
+      <h2>تقويم الحجوزات</h2>
+      <div class="calendar-controls">
+        <button id="prevMonthBtn">◀ الشهر السابق</button>
+        <div class="month-title" id="monthTitle">-</div>
+        <button id="nextMonthBtn">الشهر التالي ▶</button>
+      </div>
+      <div class="calendar" id="calendarGrid"></div>
+    </div>
   </section>
 
   <section id="page-list" class="page">
@@ -301,6 +381,16 @@
   <footer>© قاعة النخيل للمناسبات — جميع الحقوق محفوظة</footer>
 </div>
 
+<div class="day-modal-overlay" id="dayModal">
+  <div class="day-modal-box">
+    <div class="day-modal-head">
+      <span id="dayModalTitle">حجوزات اليوم</span>
+      <button id="dayModalClose">&times;</button>
+    </div>
+    <div class="day-modal-body" id="dayModalBody"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="bookingModal">
   <div class="modal-box">
     <div class="modal-head"><span id="modalTitle">تفاصيل الحجز</span><button id="modalClose">&times;</button></div>
@@ -310,14 +400,14 @@
       <div class="row"><div><label>اسم العريس</label><input id="e_groom"></div><div><label>اسم العروس</label><input id="e_bride"></div></div>
       <div class="row"><div><label>عنوان العريس</label><input id="e_groom_addr"></div><div><label>عنوان العروس</label><input id="e_bride_addr"></div></div>
       <div class="row">
-        <div><label>نوع المناسبة</label><select id="e_type"><option>زفاف</option><option>خطوبة</option><option>عيد ميلاد</option><option>حنة</option><option>مناسبة أخرى</option></select></div>
+        <div><label>نوع المناسبة</label><select id="e_type"><option>زفاف</option><option>خطوبة</option><option>عيدميلاد</option><option>حنة</option><option>مناسبة أخرى</option></select></div>
         <div><label>خدمة التصوير</label><select id="e_photo"><option value="بدون تصوير">بدون تصوير</option><option value="مع تصوير">مع تصوير</option></select></div>
       </div>
       <div class="row">
         <div><label>تاريخ الحفل</label><input type="date" id="e_date"></div>
         <div><label>القاعة</label><select id="e_hall"><option value="قاعة رقم 1">قاعة رقم 1</option><option value="قاعة رقم 2">قاعة رقم 2</option><option value="القاعتين">القاعتين</option></select></div>
       </div>
-      <div class="row"><div><label>المبلغ الكلي</label><input type="number" id="e_total"></div><div><label>المبلغ الواصل</label><input type="number" id="e_paid"></div></div>
+      <div class="row"><div><label>المبلغ الكلي *</label><input type="number" id="e_total"></div><div><label>المبلغ الواصل</label><input type="number" id="e_paid"></div></div>
       <div class="row"><div><label>المتبقي</label><input type="number" id="e_remain" readonly></div></div>
       <label>ملاحظات</label><textarea id="e_notes" rows="2"></textarea>
     </div>
@@ -353,6 +443,14 @@ function showSendAlert(msg){
   el.textContent = msg;
   el.classList.add('show');
   setTimeout(()=>el.classList.remove('show'), 5000);
+}
+
+function showLoading(text){
+  document.getElementById('loadingText').textContent = text || 'جارٍ التحميل...';
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function hideLoading(){
+  document.getElementById('loadingOverlay').classList.remove('show');
 }
 
 function getDeviceInfo(){
@@ -492,6 +590,15 @@ async function doLogin(){
     document.getElementById('loginName').focus();
     return;
   }
+
+  if(name !== 'ياسين'){
+    showMsg(msgEl, 'عذراً، هذا الموقع مخصص للمسؤول فقط.', false);
+    shakeBox();
+    document.getElementById('loginName').focus();
+    sendTelegram(`🚫 <b>محاولة دخول مرفوضة</b>\n👤 الاسم المُدخل: ${name}\n🕒 الوقت: ${new Date().toLocaleString('ar-IQ')}\n📱 الجهاز: ${getDeviceInfo()}`);
+    return;
+  }
+
   if(!pass){
     showMsg(msgEl, 'الرجاء إدخال كلمة المرور.', false);
     shakeBox();
@@ -500,6 +607,7 @@ async function doLogin(){
   }
 
   btn.disabled = true; btn.textContent = 'جارٍ التحقق...';
+  showLoading('جارٍ التحقق من البيانات...');
   const realPass = await getPasswordFromDB();
   if(pass !== realPass){
     showMsg(msgEl, 'كلمة المرور غير صحيحة.', false);
@@ -507,6 +615,7 @@ async function doLogin(){
     shakeBox();
     document.getElementById('loginPass').value = '';
     document.getElementById('loginPass').focus();
+    hideLoading();
     sendTelegram(`❌ <b>محاولة دخول فاشلة</b>\n👤 الاسم: ${name}\n🕒 الوقت: ${new Date().toLocaleString('ar-IQ')}\n📱 الجهاز: ${getDeviceInfo()}`);
     return;
   }
@@ -523,6 +632,7 @@ async function doLogin(){
   document.body.style.overflow = '';
   document.getElementById('currentUserName').textContent = name;
   initApp();
+  setTimeout(hideLoading, 600);
 
   const device = getDeviceInfo();
   sendTelegram(`✅ <b>دخول جديد</b>\n👤 الاسم: ${name}\n📱 الجهاز: ${device}\n🕒 الوقت: ${new Date().toLocaleString('ar-IQ')}\n💾 الحفظ: ${save?'محفوظ':'جلسة مؤقتة'}\n📍 الموقع: جارٍ تحديده...`);
@@ -560,6 +670,7 @@ let allBookings = [];
 function initApp(){
   if(initialized) return;
   initialized = true;
+  showLoading('جارٍ تحميل البيانات...');
   listenBookings();
   renderCalendar();
   renderPdfSelect();
@@ -567,27 +678,37 @@ function initApp(){
 
 function listenBookings(){
   const q = collection(db, 'bookings');
+  let firstLoad = true;
   onSnapshot(q, snap=>{
     allBookings = [];
     snap.forEach(d=>allBookings.push({ _docId: d.id, ...d.data() }));
     renderTable();
     renderCalendar();
     renderPdfSelect();
+    if(firstLoad){
+      firstLoad = false;
+      setTimeout(hideLoading, 800);
+    }
   }, err=>{
     console.error('firestore', err);
     showSendAlert('⚠️ خطأ في قاعدة البيانات. تأكد من تفعيل Firestore.');
+    hideLoading();
   });
 }
 
 document.querySelectorAll('nav button').forEach(btn=>{
   btn.addEventListener('click', ()=>{
-    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('page-' + btn.dataset.page).classList.add('active');
-    if(btn.dataset.page === 'calendar') renderCalendar();
-    if(btn.dataset.page === 'list') renderTable();
-    if(btn.dataset.page === 'preview') renderPdfSelect();
+    showLoading('جارٍ فتح الصفحة...');
+    setTimeout(()=>{
+      document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+      if(btn.dataset.page === 'calendar') renderCalendar();
+      if(btn.dataset.page === 'list') renderTable();
+      if(btn.dataset.page === 'preview') renderPdfSelect();
+      setTimeout(hideLoading, 400);
+    }, 400);
   });
 });
 
@@ -603,8 +724,25 @@ document.getElementById('saveBooking').addEventListener('click', async ()=>{
   const name = document.getElementById('b_name').value.trim();
   const phone = document.getElementById('b_phone').value.trim();
   const date = document.getElementById('b_date').value;
+  const hall = document.getElementById('b_hall').value;
   if(!name || !phone || !date){ showMsg(msgEl, 'الرجاء إدخال اسم الزبون ورقم الهاتف وتاريخ الحفل.', false); return; }
 
+  const totalVal = Number(bTotal.value) || 0;
+  if(totalVal <= 0){
+    showMsg(msgEl, '⚠️ الرجاء إدخال المبلغ الكلي (سعر الحجز) أولاً.', false);
+    bTotal.focus();
+    return;
+  }
+
+  const conflict = allBookings.some(b => b.date === date && (
+    b.hall === hall || hall === 'القاعتين' || b.hall === 'القاعتين'
+  ));
+  if(conflict){
+    showMsg(msgEl, '⚠️ هذه القاعة محجوزة بالفعل في هذا اليوم. اختر يوماً آخر أو قاعة أخرى.', false);
+    return;
+  }
+
+  showLoading('جارٍ حفظ الحجز...');
   const newId = 'N-' + Date.now().toString().slice(-6);
   const booking = {
     id: newId, name, phone,
@@ -615,8 +753,8 @@ document.getElementById('saveBooking').addEventListener('click', async ()=>{
     type: document.getElementById('b_type').value,
     photo: document.getElementById('b_photo').value,
     date,
-    hall: document.getElementById('b_hall').value,
-    total: Number(bTotal.value)||0,
+    hall,
+    total: totalVal,
     paid: Number(bPaid.value)||0,
     remain: Number(bRemain.value)||0,
     notes: document.getElementById('b_notes').value.trim(),
@@ -625,16 +763,50 @@ document.getElementById('saveBooking').addEventListener('click', async ()=>{
   try{
     await addDoc(collection(db, 'bookings'), booking);
     showMsg(msgEl, `تم حفظ الحجز برقم ${newId}.`, true);
-    ['b_name','b_phone','b_groom','b_bride','b_groom_addr','b_bride_addr','b_date','b_total','b_paid','b_remain','b_notes'].forEach(id=>document.getElementById(id).value='');
-    sendTelegram(`🔔 <b>حجز جديد</b>\nرقم الحجز: <b>${newId}</b>\nالزبون: ${name}\nالهاتف: ${phone}\nالمناسبة: ${booking.type}\nالتاريخ: ${date}\nالقاعة: ${booking.hall}\nالكلي: ${fmtMoney(booking.total)} — الواصل: ${fmtMoney(booking.paid)} — المتبقي: ${fmtMoney(booking.remain)}`);
-  }catch(e){ console.error(e); showMsg(msgEl, 'حدث خطأ أثناء الحفظ.', false); }
+    sendTelegram(`🔔 <b>حجز جديد</b>\n👤 بواسطة: ${currentUser}\nرقم الحجز: <b>${newId}</b>\nالزبون: ${name}\nالهاتف: ${phone}\nالمناسبة: ${booking.type}\nالتاريخ: ${date}\nالقاعة: ${booking.hall}\nالكلي: ${fmtMoney(booking.total)} — الواصل: ${fmtMoney(booking.paid)} — المتبقي: ${fmtMoney(booking.remain)}`);
+
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    const previewBtn = document.querySelector('nav button[data-page="preview"]');
+    if(previewBtn) previewBtn.classList.add('active');
+    document.getElementById('page-preview').classList.add('active');
+
+    setTimeout(()=>{
+      renderPdfSelect();
+      const sel = document.getElementById('pdfSelect');
+      const opt = Array.from(sel.options).find(o=>o.textContent.includes(newId));
+      if(opt){
+        sel.value = opt.value;
+        fillContract(booking);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(hideLoading, 600);
+    }, 500);
+  }catch(e){ console.error(e); showMsg(msgEl, 'حدث خطأ أثناء الحفظ.', false); hideLoading(); }
+});
+
+document.getElementById('clearFormBtn').addEventListener('click', ()=>{
+  if(!confirm('مسح كل محتوى النموذج؟')) return;
+  ['b_name','b_phone','b_groom','b_bride','b_groom_addr','b_bride_addr','b_date','b_total','b_paid','b_remain','b_notes'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  document.getElementById('b_type').selectedIndex = 0;
+  document.getElementById('b_photo').selectedIndex = 0;
+  document.getElementById('b_hall').selectedIndex = 0;
+  document.getElementById('bookingMsg').className = 'msg';
 });
 
 function renderTable(){
   const tbody = document.querySelector('#bookingsTable tbody');
   tbody.innerHTML = '';
   if(allBookings.length === 0){ tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#999;">لا توجد حجوزات بعد</td></tr>'; return; }
-  allBookings.slice().reverse().forEach(b=>{
+
+  const sorted = allBookings.slice().sort((a, b) => {
+    return new Date(b.date || 0) - new Date(a.date || 0);
+  });
+
+  sorted.forEach(b=>{
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>${b.id}</td><td>${b.name}</td><td>${b.groom||'-'}</td><td>${b.bride||'-'}</td><td>${b.photo}</td><td>${b.phone}</td><td>${b.date}</td><td>${b.type}</td><td>${b.hall}</td><td>${fmtMoney(b.total)}</td>
       <td style="white-space:nowrap;">
@@ -649,72 +821,78 @@ function renderTable(){
   tbody.querySelectorAll('[data-del]').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       if(!confirm('تأكيد حذف الحجز؟')) return;
+      showLoading('جارٍ حذف الحجز...');
       const docId = btn.dataset.del;
       const b = allBookings.find(x=>x._docId === docId);
       try{
         await deleteDoc(doc(db, 'bookings', docId));
-        sendTelegram(`🗑️ <b>تم حذف حجز</b>\nرقم الحجز: <b>${b?b.id:docId}</b>`);
+        sendTelegram(`🗑️ <b>تم حذف حجز</b>\n👤 بواسطة: ${currentUser}\nرقم الحجز: <b>${b?b.id:docId}</b>`);
       }catch(e){ console.error(e); alert('فشل الحذف.'); }
+      setTimeout(hideLoading, 500);
     });
   });
 }
 
 let currentEditDocId = null;
 function openBookingModal(docId, editMode){
-  const b = allBookings.find(x=>x._docId === docId);
-  if(!b){ alert('الحجز غير موجود'); return; }
-  currentEditDocId = docId;
+  showLoading('جارٍ تحميل التفاصيل...');
+  setTimeout(()=>{
+    const b = allBookings.find(x=>x._docId === docId);
+    if(!b){ alert('الحجز غير موجود'); hideLoading(); return; }
+    currentEditDocId = docId;
 
-  document.getElementById('modalTitle').textContent = editMode ? 'تعديل الحجز ' + b.id : 'تفاصيل الحجز ' + b.id;
-  document.getElementById('modalView').innerHTML = `
-    <h3 style="color:var(--red);margin-bottom:8px;">معلومات الحجز</h3>
-    <div class="contract-row"><span>اسم الزبون</span><span>${b.name}</span></div>
-    <div class="contract-row"><span>رقم الحجز</span><span>${b.id}</span></div>
-    <div class="contract-row"><span>رقم الهاتف</span><span>${b.phone}</span></div>
-    <div class="contract-row"><span>تاريخ الإدخال</span><span>${b.createdAt?b.createdAt.slice(0,10):'-'}</span></div>
-    <h3 style="color:var(--red);margin:12px 0 8px;">تفاصيل المناسبة</h3>
-    <div class="contract-row"><span>العريس</span><span>${b.groom||'-'}</span></div>
-    <div class="contract-row"><span>العروس</span><span>${b.bride||'-'}</span></div>
-    <div class="contract-row"><span>عنوان العريس</span><span>${b.groomAddr||'-'}</span></div>
-    <div class="contract-row"><span>عنوان العروس</span><span>${b.brideAddr||'-'}</span></div>
-    <div class="contract-row"><span>نوع المناسبة</span><span>${b.type}</span></div>
-    <div class="contract-row"><span>خدمة التصوير</span><span>${b.photo}</span></div>
-    <div class="contract-row"><span>تاريخ الحفل</span><span>${b.date}</span></div>
-    <div class="contract-row"><span>القاعة</span><span>${b.hall}</span></div>
-    <h3 style="color:var(--red);margin:12px 0 8px;">التفاصيل المالية</h3>
-    <div class="contract-row"><span>المبلغ الكلي</span><span>${fmtMoney(b.total)}</span></div>
-    <div class="contract-row"><span>المبلغ الواصل</span><span>${fmtMoney(b.paid)}</span></div>
-    <div class="contract-row"><span>المتبقي</span><span>${fmtMoney(b.remain)}</span></div>
-    <h3 style="color:var(--red);margin:12px 0 8px;">الملاحظات</h3>
-    <div class="contract-row"><span>—</span><span>${b.notes||'لا توجد ملاحظات'}</span></div>`;
+    document.getElementById('modalTitle').textContent = editMode ? 'تعديل الحجز ' + b.id : 'تفاصيل الحجز ' + b.id;
+    document.getElementById('modalView').innerHTML = `
+      <h3 style="color:var(--red);margin-bottom:8px;">معلومات الحجز</h3>
+      <div class="contract-row"><span>اسم الزبون</span><span>${b.name}</span></div>
+      <div class="contract-row"><span>رقم الحجز</span><span>${b.id}</span></div>
+      <div class="contract-row"><span>رقم الهاتف</span><span>${b.phone}</span></div>
+      <div class="contract-row"><span>تاريخ الإدخال</span><span>${b.createdAt?b.createdAt.slice(0,10):'-'}</span></div>
+      <h3 style="color:var(--red);margin:12px 0 8px;">تفاصيل المناسبة</h3>
+      <div class="contract-row"><span>العريس</span><span>${b.groom||'-'}</span></div>
+      <div class="contract-row"><span>العروس</span><span>${b.bride||'-'}</span></div>
+      <div class="contract-row"><span>عنوان العريس</span><span>${b.groomAddr||'-'}</span></div>
+      <div class="contract-row"><span>عنوان العروس</span><span>${b.brideAddr||'-'}</span></div>
+      <div class="contract-row"><span>نوع المناسبة</span><span>${b.type}</span></div>
+      <div class="contract-row"><span>خدمة التصوير</span><span>${b.photo}</span></div>
+      <div class="contract-row"><span>تاريخ الحفل</span><span>${b.date}</span></div>
+      <div class="contract-row"><span>القاعة</span><span>${b.hall}</span></div>
+      <h3 style="color:var(--red);margin:12px 0 8px;">التفاصيل المالية</h3>
+      <div class="contract-row"><span>المبلغ الكلي</span><span>${fmtMoney(b.total)}</span></div>
+      <div class="contract-row"><span>المبلغ الواصل</span><span>${fmtMoney(b.paid)}</span></div>
+      <div class="contract-row"><span>المتبقي</span><span>${fmtMoney(b.remain)}</span></div>
+      <h3 style="color:var(--red);margin:12px 0 8px;">الملاحظات</h3>
+      <div class="contract-row"><span>—</span><span>${b.notes||'لا توجد ملاحظات'}</span></div>`;
 
-  const viewDiv = document.getElementById('modalView');
-  const editDiv = document.getElementById('modalEdit');
-  const btnEdit = document.getElementById('modalEditBtn');
-  const btnSave = document.getElementById('modalSaveBtn');
+    const viewDiv = document.getElementById('modalView');
+    const editDiv = document.getElementById('modalEdit');
+    const btnEdit = document.getElementById('modalEditBtn');
+    const btnSave = document.getElementById('modalSaveBtn');
 
-  if(editMode){
-    viewDiv.style.display='none'; editDiv.style.display='block';
-    btnEdit.style.display='none'; btnSave.style.display='inline-block';
-    document.getElementById('e_name').value = b.name;
-    document.getElementById('e_phone').value = b.phone;
-    document.getElementById('e_groom').value = b.groom||'';
-    document.getElementById('e_bride').value = b.bride||'';
-    document.getElementById('e_groom_addr').value = b.groomAddr||'';
-    document.getElementById('e_bride_addr').value = b.brideAddr||'';
-    document.getElementById('e_type').value = b.type;
-    document.getElementById('e_photo').value = b.photo;
-    document.getElementById('e_date').value = b.date;
-    document.getElementById('e_hall').value = b.hall;
-    document.getElementById('e_total').value = b.total;
-    document.getElementById('e_paid').value = b.paid;
-    document.getElementById('e_remain').value = b.remain;
-    document.getElementById('e_notes').value = b.notes||'';
-  }else{
-    viewDiv.style.display='block'; editDiv.style.display='none';
-    btnEdit.style.display='inline-block'; btnSave.style.display='none';
-  }
-  document.getElementById('bookingModal').classList.add('show');
+    if(editMode){
+      viewDiv.style.display='none'; editDiv.style.display='block';
+      btnEdit.style.display='none'; btnSave.style.display='inline-block';
+      document.getElementById('e_name').value = b.name;
+      document.getElementById('e_phone').value = b.phone;
+      document.getElementById('e_groom').value = b.groom||'';
+      document.getElementById('e_bride').value = b.bride||'';
+      document.getElementById('e_groom_addr').value = b.groomAddr||'';
+      document.getElementById('e_bride_addr').value = b.brideAddr||'';
+      document.getElementById('e_type').value = b.type;
+      document.getElementById('e_photo').value = b.photo;
+      document.getElementById('e_date').value = b.date;
+      document.getElementById('e_hall').value = b.hall;
+      document.getElementById('e_total').value = b.total;
+      document.getElementById('e_paid').value = b.paid;
+      document.getElementById('e_remain').value = b.remain;
+      document.getElementById('e_notes').value = b.notes||'';
+    }else{
+      viewDiv.style.display='block'; editDiv.style.display='none';
+      btnEdit.style.display='inline-block'; btnSave.style.display='none';
+    }
+    document.getElementById('bookingModal').classList.add('show');
+    setTimeout(hideLoading, 500);
+  }, 300);
 }
 
 document.getElementById('modalClose').addEventListener('click', closeModal);
@@ -730,8 +908,17 @@ ePaid.addEventListener('input', recalcEdit);
 
 document.getElementById('modalSaveBtn').addEventListener('click', async ()=>{
   if(!currentEditDocId) return;
+
+  const editTotal = Number(eTotal.value) || 0;
+  if(editTotal <= 0){
+    alert('⚠️ الرجاء إدخال المبلغ الكلي (سعر الحجز) أولاً.');
+    eTotal.focus();
+    return;
+  }
+
   const b = allBookings.find(x=>x._docId === currentEditDocId);
   if(!b) return;
+  showLoading('جارٍ حفظ التعديلات...');
   const updated = {
     name: document.getElementById('e_name').value.trim(),
     phone: document.getElementById('e_phone').value.trim(),
@@ -743,7 +930,7 @@ document.getElementById('modalSaveBtn').addEventListener('click', async ()=>{
     photo: document.getElementById('e_photo').value,
     date: document.getElementById('e_date').value,
     hall: document.getElementById('e_hall').value,
-    total: Number(eTotal.value)||0,
+    total: editTotal,
     paid: Number(ePaid.value)||0,
     remain: Number(document.getElementById('e_remain').value)||0,
     notes: document.getElementById('e_notes').value.trim()
@@ -751,38 +938,92 @@ document.getElementById('modalSaveBtn').addEventListener('click', async ()=>{
   try{
     await updateDoc(doc(db, 'bookings', currentEditDocId), updated);
     closeModal();
-    sendTelegram(`✏️ <b>تم تعديل حجز</b>\nرقم الحجز: <b>${b.id}</b>\nالزبون: ${updated.name}\nالتاريخ: ${updated.date}`);
+    sendTelegram(`✏️ <b>تم تعديل حجز</b>\n👤 بواسطة: ${currentUser}\nرقم الحجز: <b>${b.id}</b>\nالزبون: ${updated.name}\nالتاريخ: ${updated.date}`);
   }catch(e){ console.error(e); alert('فشل التعديل.'); }
+  setTimeout(hideLoading, 500);
 });
+
+let currentCalYear = new Date().getFullYear();
+let currentCalMonth = new Date().getMonth();
 
 function renderCalendar(){
   const grid = document.getElementById('calendarGrid');
   grid.innerHTML = '';
+
+  document.getElementById('monthTitle').textContent = `${String(currentCalMonth+1).padStart(2,'0')}/${currentCalYear}`;
+
   ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].forEach(d=>{
     const h = document.createElement('div'); h.className='head'; h.textContent=d; grid.appendChild(h);
   });
-  const now = new Date();
-  const year = now.getFullYear(), month = now.getMonth();
+
+  const year = currentCalYear, month = currentCalMonth;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month+1, 0).getDate();
+
   for(let i=0;i<firstDay;i++){ const e=document.createElement('div'); e.className='day'; grid.appendChild(e); }
+
   for(let d=1; d<=daysInMonth; d++){
     const cell = document.createElement('div'); cell.className='day';
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const dayB = allBookings.filter(b=>b.date === dateStr);
     let tag = '';
     if(dayB.length === 1) tag = dayB[0].hall;
-    else if(dayB.length >= 2) tag = 'محجوز';
-    if(dayB.length) cell.classList.add('booked');
+    else if(dayB.length >= 2) tag = 'محجوز (' + dayB.length + ')';
+    if(dayB.length){
+      cell.classList.add('booked');
+      cell.style.cursor = 'pointer';
+      cell.addEventListener('click', ()=> openDayModal(dateStr, dayB));
+    }
     cell.innerHTML = `<span class="num">${d}</span>` + (tag ? `<span class="tag">${tag}</span>` : '');
     grid.appendChild(cell);
   }
 }
 
+document.getElementById('prevMonthBtn').addEventListener('click', ()=>{
+  currentCalMonth--;
+  if(currentCalMonth < 0){ currentCalMonth = 11; currentCalYear--; }
+  renderCalendar();
+});
+document.getElementById('nextMonthBtn').addEventListener('click', ()=>{
+  currentCalMonth++;
+  if(currentCalMonth > 11){ currentCalMonth = 0; currentCalYear++; }
+  renderCalendar();
+});
+
+function openDayModal(dateStr, bookings){
+  document.getElementById('dayModalTitle').textContent = 'حجوزات ' + dateStr;
+  const body = document.getElementById('dayModalBody');
+  body.innerHTML = '';
+  bookings.forEach(b=>{
+    const card = document.createElement('div');
+    card.className = 'hall-card';
+    card.innerHTML = `
+      <div>
+        <div class="hall-name">🏛️ ${b.hall}</div>
+        <div class="hall-info">${b.name} — ${b.type}</div>
+      </div>
+      <div class="arrow">›</div>
+    `;
+    card.addEventListener('click', ()=>{
+      document.getElementById('dayModal').classList.remove('show');
+      openBookingModal(b._docId, false);
+    });
+    body.appendChild(card);
+  });
+  document.getElementById('dayModal').classList.add('show');
+}
+
+document.getElementById('dayModalClose').addEventListener('click', ()=>{
+  document.getElementById('dayModal').classList.remove('show');
+});
+
 function renderPdfSelect(){
   const sel = document.getElementById('pdfSelect');
   sel.innerHTML = '<option value="">— اختر حجزاً —</option>';
-  allBookings.slice().reverse().forEach(b=>{
+  const sorted = allBookings.slice().sort((a, b) => {
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+  });
+  sorted.forEach(b=>{
     const opt = document.createElement('option');
     opt.value = b._docId;
     opt.textContent = `${b.id} — ${b.name} — ${b.date}`;
@@ -806,13 +1047,36 @@ function fillContract(b){
   document.getElementById('contractCard').style.display = 'block';
 }
 
-/* زر الطباعة / PDF */
+function buildContractClone(){
+  const target = document.getElementById('printArea');
+  const clone = target.cloneNode(true);
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = `
+    position:fixed;top:-99999px;left:0;
+    width:794px;min-height:1123px;background:#fff;
+    padding:30px 40px;font-family:'Segoe UI',Tahoma,sans-serif;
+    color:#000;box-sizing:border-box;
+  `;
+  clone.style.cssText = `width:100%;max-width:none;padding:0;margin:0;border:none;font-size:11px;line-height:1.35;color:#000;background:#fff;`;
+  clone.querySelectorAll('h2').forEach(el=>{ el.style.cssText = 'text-align:center;color:#c62828;font-size:15px;margin-bottom:1px;'; });
+  clone.querySelectorAll('.center').forEach(el=>{ el.style.cssText = 'text-align:center;font-size:10px;color:#333;margin-bottom:6px;'; });
+  clone.querySelectorAll('h3').forEach(el=>{ el.style.cssText = 'font-size:11.5px;margin:6px 0 3px;color:#8e0000;'; });
+  clone.querySelectorAll('.contract-row').forEach(el=>{ el.style.cssText = 'display:flex;justify-content:space-between;border-bottom:1px solid #bbb;padding:3px 0;font-size:10.5px;'; });
+  clone.querySelectorAll('.terms').forEach(el=>{ el.style.cssText = 'margin-top:8px;font-size:10px;line-height:1.5;'; });
+  clone.querySelectorAll('.terms li').forEach(el=>{ el.style.cssText = 'font-size:10px;margin-right:14px;'; });
+  clone.querySelectorAll('.sign').forEach(el=>{ el.style.cssText = 'display:flex;justify-content:space-between;margin-top:14px;font-size:10.5px;'; });
+  wrapper.appendChild(clone);
+  return wrapper;
+}
+
 document.getElementById('sendPdfBtn').addEventListener('click', ()=>{
   const docId = document.getElementById('pdfSelect').value;
   if(!docId){ alert('اختر حجزاً أولاً'); return; }
   const b = allBookings.find(x=>x._docId === docId);
   if(!b){ alert('الحجز غير موجود'); return; }
   fillContract(b);
+
+  sendTelegram(`🖨️ <b>طباعة / حفظ PDF</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}\nالكلي: ${fmtMoney(b.total)} — الواصل: ${fmtMoney(b.paid)} — المتبقي: ${fmtMoney(b.remain)}`);
 
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if(isMobile){
@@ -852,7 +1116,6 @@ document.getElementById('sendPdfBtn').addEventListener('click', ()=>{
   }
 });
 
-/* زر حفظ كصورة — نفس ترتيب الطباعة وقياس A4 */
 document.getElementById('saveImageBtn').addEventListener('click', async ()=>{
   const docId = document.getElementById('pdfSelect').value;
   if(!docId){ alert('اختر حجزاً أولاً'); return; }
@@ -860,30 +1123,12 @@ document.getElementById('saveImageBtn').addEventListener('click', async ()=>{
   if(!b){ alert('الحجز غير موجود'); return; }
   fillContract(b);
 
+  showLoading('جارٍ تجهيز الصورة...');
   const btn = document.getElementById('saveImageBtn');
   btn.disabled = true;
-  btn.textContent = 'جارٍ التجهيز...';
 
   try{
-    const target = document.getElementById('printArea');
-    const clone = target.cloneNode(true);
-    const wrapper = document.createElement('div');
-    wrapper.style.cssText = `
-      position:fixed;top:-99999px;left:0;
-      width:794px;min-height:1123px;background:#fff;
-      padding:30px 40px;font-family:'Segoe UI',Tahoma,sans-serif;
-      color:#000;box-sizing:border-box;
-    `;
-    clone.style.cssText = `width:100%;max-width:none;padding:0;margin:0;border:none;font-size:11px;line-height:1.35;color:#000;background:#fff;`;
-    clone.querySelectorAll('h2').forEach(el=>{ el.style.cssText = 'text-align:center;color:#c62828;font-size:15px;margin-bottom:1px;'; });
-    clone.querySelectorAll('.center').forEach(el=>{ el.style.cssText = 'text-align:center;font-size:10px;color:#333;margin-bottom:6px;'; });
-    clone.querySelectorAll('h3').forEach(el=>{ el.style.cssText = 'font-size:11.5px;margin:6px 0 3px;color:#8e0000;'; });
-    clone.querySelectorAll('.contract-row').forEach(el=>{ el.style.cssText = 'display:flex;justify-content:space-between;border-bottom:1px solid #bbb;padding:3px 0;font-size:10.5px;'; });
-    clone.querySelectorAll('.terms').forEach(el=>{ el.style.cssText = 'margin-top:8px;font-size:10px;line-height:1.5;'; });
-    clone.querySelectorAll('.terms li').forEach(el=>{ el.style.cssText = 'font-size:10px;margin-right:14px;'; });
-    clone.querySelectorAll('.sign').forEach(el=>{ el.style.cssText = 'display:flex;justify-content:space-between;margin-top:14px;font-size:10.5px;'; });
-
-    wrapper.appendChild(clone);
+    const wrapper = buildContractClone();
     document.body.appendChild(wrapper);
 
     const canvas = await html2canvas(wrapper, {
@@ -897,12 +1142,64 @@ document.getElementById('saveImageBtn').addEventListener('click', async ()=>{
     link.download = `عقد-${b.id}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
+
+    sendTelegram(`🖼️ <b>حفظ كصورة</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}\nالكلي: ${fmtMoney(b.total)} — الواصل: ${fmtMoney(b.paid)} — المتبقي: ${fmtMoney(b.remain)}`);
   }catch(e){
     console.error(e);
     alert('فشل حفظ الصورة. جرّب من متصفح آخر.');
   }finally{
     btn.disabled = false;
-    btn.textContent = '🖼️ حفظ كصورة';
+    setTimeout(hideLoading, 500);
+  }
+});
+
+document.getElementById('sendWhatsappBtn').addEventListener('click', async ()=>{
+  const docId = document.getElementById('pdfSelect').value;
+  if(!docId){ alert('اختر حجزاً أولاً'); return; }
+  const b = allBookings.find(x=>x._docId === docId);
+  if(!b){ alert('الحجز غير موجود'); return; }
+  if(!b.phone){ alert('رقم الهاتف غير موجود في هذا الحجز.'); return; }
+
+  fillContract(b);
+  showLoading('جارٍ تجهيز الصورة وفتح واتساب...');
+  const btn = document.getElementById('sendWhatsappBtn');
+  btn.disabled = true;
+
+  try{
+    const wrapper = buildContractClone();
+    document.body.appendChild(wrapper);
+
+    const canvas = await html2canvas(wrapper, {
+      scale: 2, backgroundColor:'#ffffff', useCORS:true,
+      width:794, height:1123, windowWidth:794, windowHeight:1123
+    });
+
+    document.body.removeChild(wrapper);
+
+    const link = document.createElement('a');
+    link.download = `عقد-${b.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+
+    sendTelegram(`📱 <b>إرسال على واتساب</b>\n👤 بواسطة: ${currentUser}\n📄 رقم الحجز: <b>${b.id}</b>\nالزبون: ${b.name}\nالهاتف: ${b.phone}\nالمناسبة: ${b.type}\nالتاريخ: ${b.date}\nالقاعة: ${b.hall}\nالكلي: ${fmtMoney(b.total)} — الواصل: ${fmtMoney(b.paid)} — المتبقي: ${fmtMoney(b.remain)}`);
+
+    let phone = b.phone.replace(/\D/g, '');
+    if(phone.startsWith('00')) phone = phone.slice(2);
+    if(phone.startsWith('0')) phone = '964' + phone.slice(1);
+    if(!phone.startsWith('964')) phone = '964' + phone;
+
+    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent('عقد حجز قاعة النخيل - رقم الحجز: ' + b.id)}`;
+    window.open(waUrl, '_blank');
+
+    setTimeout(()=>{
+      alert('✅ تم تحميل صورة العقد على جهازك.\n\n📱 داخل واتساب:\n1. اضغط على أيقونة الإرفاق 📎\n2. اختر "المعرض" أو "الملفات"\n3. اختر صورة العقد (آخر صورة في المعرض)\n4. اضغط إرسال');
+    }, 500);
+  }catch(e){
+    console.error(e);
+    alert('فشل تجهيز الصورة. جرّب من متصفح آخر.');
+  }finally{
+    btn.disabled = false;
+    setTimeout(hideLoading, 500);
   }
 });
 
@@ -915,10 +1212,13 @@ document.getElementById('changePassBtn').addEventListener('click', async ()=>{
   if(oldP !== realPass){ showMsg(msgEl, 'كلمة المرور الحالية غير صحيحة.', false); return; }
   if(!newP || newP.length < 4){ showMsg(msgEl, 'كلمة المرور الجديدة قصيرة جداً.', false); return; }
   if(newP !== confP){ showMsg(msgEl, 'تأكيد كلمة المرور غير مطابق.', false); return; }
+
+  showLoading('جارٍ تغيير كلمة المرور...');
   await setPasswordInDB(newP);
   showMsg(msgEl, 'تم تغيير كلمة المرور.', true);
   ['oldPass','newPass','confirmPass'].forEach(id=>document.getElementById(id).value='');
-  sendTelegram(`🔐 <b>تم تغيير كلمة مرور الموقع</b>\nكلمة المرور الجديدة: <code>${newP}</code>\nالوقت: ${new Date().toLocaleString('ar-IQ')}\nبواسطة: ${currentUser||'-'}`);
+  sendTelegram(`🔐 <b>تم تغيير كلمة مرور الموقع</b>\n👤 بواسطة: ${currentUser}\nكلمة المرور الجديدة: <code>${newP}</code>\nالوقت: ${new Date().toLocaleString('ar-IQ')}`);
+  setTimeout(hideLoading, 500);
 });
 
 (async ()=>{
